@@ -1,0 +1,52 @@
+name: Release
+
+# Push a tag such as v0.1.0 to build the executable and the installer and publish a GitHub Release.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: python -m pip install -r requirements-dev.txt pyinstaller
+      - name: Test
+        run: python -m pytest -q
+      - name: Check the tag matches the package version
+        shell: pwsh
+        run: |
+          $env:PYTHONPATH = "src"
+          $version = python -c "from macro_recorder._version import __version__ as v; print(v)"
+          if ("v$version" -ne "${{ github.ref_name }}") { throw "Tag ${{ github.ref_name }} does not match version $version" }
+          "VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append
+      - name: Build executable
+        run: >
+          python -m PyInstaller --noconfirm --clean --onefile --windowed --name MacroRecorder
+          --icon assets/logo.ico --hidden-import pystray._win32 --paths src installer/entry.py
+      - name: Install Inno Setup
+        run: choco install innosetup -y --no-progress
+      - name: Build installer
+        run: iscc "/DAppVersion=$env:VERSION" installer\installer.iss
+      - name: Checksums
+        shell: pwsh
+        run: |
+          Get-ChildItem dist\*.exe | ForEach-Object {
+            "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower())  $($_.Name)"
+          } | Out-File dist\SHA256SUMS.txt -Encoding ascii
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/MacroRecorder-*-Setup.exe
+            dist/MacroRecorder.exe
+            dist/SHA256SUMS.txt
+          generate_release_notes: true
+          prerelease: ${{ startsWith(github.ref_name, 'v0.') || contains(github.ref_name, '-') }}

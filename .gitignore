@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Build output (binaries go to GitHub Releases, never into the repository)
+build/
+dist/
+Output/
+*.exe
+*.spec
+MacroRecorder*Setup*.exe
+
+# User data created by the app (may contain recorded keystrokes - NEVER commit)
+macros_library.json
+settings.json
+*.log
+backups/
+
+# Editors / OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Temporary and backup files
+*.tmp
+*.bak
+*.orig
